@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HueSoul 휴소울 · Personal Color × MBTI Studio</title>
+
+  <link rel="stylesheet" href="style.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Noto+Sans+KR:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="app-wrapper">
+    <header class="hero-banner">
+      <div class="hero-left">
+        <span class="hero-tag">AI PERSONAL COLOR × MBTI STUDIO</span>
+        <h1 class="hero-title">Hello, <span>HueSoul 휴소울!</span></h1>
+        <p class="hero-sub">Glow in your true colors today · 나만의 퍼스널컬러, 12시즌 컬러 휠 & MBTI 무드 카드</p>
+      </div>
+      <div class="hero-mood-pill">
+        <div class="mood-orb-icon">♥</div>
+        <div>
+          <small>Today's Hue Mood · 오늘의 무드</small>
+          <strong id="heroMoodText">Cool Tone × INFP</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="studio-grid">
+      <section class="controls-column">
+
+        <!-- STEP 01 -->
+        <div class="soft-card">
+          <div class="section-head">
+            <span class="step-pill pink">STEP 01</span>
+            <h2>Find Your Skin Tone · 퍼스널컬러 진단</h2>
+          </div>
+
+          <div class="pill-tabs" id="toneModeTabs">
+            <button type="button" class="pill-tab active" data-mode="ai">AI Photo · AI 분석</button>
+            <button type="button" class="pill-tab" data-mode="quiz">Quick Quiz · 자가진단</button>
+            <button type="button" class="pill-tab" data-mode="vein">Vein Check · 혈관색</button>
+          </div>
+
+          <div class="mode-panel active" id="mode-ai">
+            <p class="soft-hint">Upload a natural-light bare-face photo or use webcam.<br>자연광 민낯 사진을 업로드하거나 웹캠으로 분석해 보세요.</p>
+            <div class="ai-btn-row">
+              <label class="dashed-pink-btn">
+                Upload Photo · 사진 업로드
+                <input type="file" id="imageUpload" accept="image/*" hidden />
+              </label>
+              <button type="button" class="dashed-pink-btn" id="webcamBtn">Webcam · 웹캠 켜기</button>
+            </div>
+
+            <div class="media-box" id="mediaBox" style="display:none;">
+              <img id="uploadedImage" alt="Uploaded face" style="display:none;" crossorigin="anonymous" />
+              <div id="webcamContainer"></div>
+            </div>
+
+            <div class="status-chip" id="aiStatus">Ready · 분석 대기 중</div>
+            <div class="pred-list" id="predictionBars"></div>
+          </div>
+
+          <div class="mode-panel" id="mode-quiz">
+            <div class="quiz-box">
+              <p class="quiz-q">1. Sunlight reaction · 햇빛에 노출되면?</p>
+              <div class="quiz-opts" data-q="1">
+                <button type="button" data-tone="Cool">Turns red easily · 쉽게 붉어짐</button>
+                <button type="button" data-tone="Warm">Tans golden/brown · 잘 그을림</button>
+                <button type="button" data-tone="Natural">Slightly red then tans · 중간 정도</button>
+              </div>
+            </div>
+
+            <div class="quiz-box">
+              <p class="quiz-q">2. Wrist vein color · 손목 혈관 색은?</p>
+              <div class="quiz-opts" data-q="2">
+                <button type="button" data-tone="Cool">Blue / Purple · 파랑/보라빛</button>
+                <button type="button" data-tone="Warm">Green / Olive · 초록/올리브빛</button>
+                <button type="button" data-tone="Natural">Blue-green mix · 파랑+초록 섞임</button>
+              </div>
+            </div>
+
+            <div class="quiz-box">
+              <p class="quiz-q">3. Best jewelry tone · 더 잘 어울리는 액세서리?</p>
+              <div class="quiz-opts" data-q="3">
+                <button type="button" data-tone="Cool">Silver / Platinum · 실버</button>
+                <button type="button" data-tone="Warm">Gold / Rose Gold · 골드</button>
+                <button type="button" data-tone="Natural">Both look good · 둘 다 무난</button>
+              </div>
+            </div>
+
+            <div class="quiz-box">
+              <p class="quiz-q">4. White vs. Cream · 화이트 vs 크림 컬러?</p>
+              <div class="quiz-opts" data-q="4">
+                <button type="button" data-tone="Cool">Pure crisp white · 퓨어 화이트</button>
+                <button type="button" data-tone="Warm">Warm ivory / cream · 아이보리/크림</button>
+                <button type="button" data-tone="Natural">Both suit me · 둘 다 괜찮음</button>
+              </div>
+            </div>
+
+            <button type="button" class="pink-cta-btn full-w" id="calcQuizBtn">Apply Quiz Result · 진단 결과 적용</button>
+          </div>
+
+          <div class="mode-panel" id="mode-vein">
+            <p class="soft-hint">Check your inner wrist under daylight and tap your vein color.<br>자연광 아래 손목 안쪽 혈관 색을 선택하세요.</p>
+            <div class="vein-cards" id="veinCardsBox">
+              <button type="button" class="vein-item" data-tone="Cool">
+                <span class="vein-bubble" style="background: linear-gradient(135deg, #7AA2F7, #A78BFA);"></span>
+                <strong>Blue / Purple</strong>
+                <small>파랑 · 보라 → Cool</small>
+              </button>
+              <button type="button" class="vein-item" data-tone="Warm">
+                <span class="vein-bubble" style="background: linear-gradient(135deg, #6BCB77, #A3B18A);"></span>
+                <strong>Green / Olive</strong>
+                <small>초록 · 올리브 → Warm</small>
+              </button>
+              <button type="button" class="vein-item" data-tone="Natural">
+                <span class="vein-bubble" style="background: linear-gradient(135deg, #64B6AC, #89A8E0);"></span>
+                <strong>Blue-Green Mix</strong>
+                <small>청록 · 혼합 → Natural</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="tone-selector-footer">
+            <span>Selected Tone · 선택된 톤</span>
+            <div class="tone-pill-group" id="tonePillGroup">
+              <button type="button" class="tone-chip active" data-set-tone="Cool">Cool 쿨톤</button>
+              <button type="button" class="tone-chip" data-set-tone="Warm">Warm 웜톤</button>
+              <button type="button" class="tone-chip" data-set-tone="Natural">Natural 뉴트럴</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12-SEASON FACE COLOR WHEEL & COLOR ANALYSIS FILTER -->
+        <div class="soft-card" id="drapingStudioCard">
+          <div class="section-head">
+            <span class="step-pill pink">12 SEASONS</span>
+            <h2>Color Wheel & Analysis Filter · 컬러 휠 & 분석 필터</h2>
+          </div>
+          <p class="soft-hint">
+            Compare 12 seasonal wheels and test lighting/tone filters on your face.<br>
+            12시즌 컬러 휠과 컬러 분석 필터로 조명별 톤 변화를 비교해 보세요.
+          </p>
+
+          <div class="draping-presets" id="drapingPresetRow"></div>
+
+          <!-- Color Analysis Filter Bar -->
+          <div class="filter-bar-box" id="colorFilterBar">
+            <div class="filter-bar-top">
+              <span class="mini-label" style="margin:0;">Color Analysis Filter · 컬러 분석 필터</span>
+              <span class="filter-active-badge" id="filterBadgeText">Natural Daylight · 자연광</span>
+            </div>
+            <div class="filter-chip-row" id="filterChipRow">
+              <button type="button" class="filter-chip active" data-filter="daylight">Natural Light · 자연광</button>
+              <button type="button" class="filter-chip" data-filter="warmSun">Warm Golden · 웜 골든</button>
+              <button type="button" class="filter-chip" data-filter="coolStudio">Cool Studio · 쿨 스튜디오</button>
+              <button type="button" class="filter-chip" data-filter="pastelSoft">Soft Pastel · 소프트 파스텔</button>
+              <button type="button" class="filter-chip" data-filter="vividContrast">Vivid Clear · 비비드 클리어</button>
+              <button type="button" class="filter-chip" data-filter="toneTint">Season Tint · 시즌 틴트</button>
+            </div>
+          </div>
+
+          <div class="draping-layout">
+            <div class="wheel-stage-wrap">
+              <div class="wheel-export-box" id="wheelExportBox">
+                <div class="wheel-season-tag" id="wheelSeasonTag">Clear Winter</div>
+                <div class="color-wheel-frame" id="colorWheelFrame">
+                  <div class="wheel-ring" id="wheelRing"></div>
+                  <div class="face-circle-cutout" id="faceCircleCutout">
+                    <span class="face-placeholder" id="facePlaceholder">Face<br>얼굴 사진</span>
+                    <img id="drapingFaceImg" alt="Your face" style="display:none;" />
+                    <div class="face-filter-overlay" id="faceFilterOverlay"></div>
+                  </div>
+                </div>
+                <div class="active-wheel-caption" id="activeWheelCaption">Clear Winter · 클리어 윈터</div>
+              </div>
+
+              <button type="button" class="dashed-pink-btn small-btn full-w" id="downloadWheelBtn">
+                Download Wheel PNG · 휠 이미지 저장
+              </button>
+            </div>
+
+            <div class="draping-controls">
+              <div class="ai-btn-row compact">
+                <label class="dashed-pink-btn small-btn">
+                  Face Photo · 사진
+                  <input type="file" id="drapingUpload" accept="image/*" hidden />
+                </label>
+                <button type="button" class="dashed-pink-btn small-btn" id="drapingSyncBtn">Use Step 1</button>
+              </div>
+
+              <div class="slider-group">
+                <label for="filterStrengthRange">Filter Strength · 필터 강도 <span id="filterStrengthVal">70%</span></label>
+                <input type="range" id="filterStrengthRange" min="0" max="100" value="70" />
+              </div>
+
+              <div class="slider-group">
+                <label for="faceZoomRange">Zoom · 확대 <span id="faceZoomVal">115%</span></label>
+                <input type="range" id="faceZoomRange" min="80" max="200" value="115" />
+              </div>
+
+              <div class="slider-group">
+                <label for="faceXRange">Left / Right · 좌우 <span id="faceXVal">0%</span></label>
+                <input type="range" id="faceXRange" min="-40" max="40" value="0" />
+              </div>
+
+              <div class="slider-group">
+                <label for="faceYRange">Up / Down · 상하 <span id="faceYVal">0%</span></label>
+                <input type="range" id="faceYRange" min="-40" max="40" value="0" />
+              </div>
+
+              <div class="wheel-shape-toggle" id="wheelShapeToggle">
+                <button type="button" class="opt-pill active" data-shape="circle">Circle 원형</button>
+                <button type="button" class="opt-pill" data-shape="oval">Oval 타원형</button>
+              </div>
+
+              <div class="mini-label" style="margin-top:6px;">Season Shades (Tap to Copy)</div>
+              <div class="wheel-mini-swatches" id="wheelMiniSwatches"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 02 -->
+        <div class="soft-card">
+          <div class="section-head">
+            <span class="step-pill lavender">STEP 02</span>
+            <h2>Select Your MBTI · MBTI 유형 선택</h2>
+          </div>
+          <div class="mbti-grid" id="mbtiGrid"></div>
+        </div>
+
+        <!-- STEP 03 -->
+        <div class="soft-card">
+          <div class="section-head">
+            <span class="step-pill yellow">STEP 03</span>
+            <h2>Personal Style Guide · 코디 · 메이크업 · 헤어 추천</h2>
+          </div>
+
+          <div class="guide-top-bar">
+            <div class="guide-badges-row" style="margin-bottom:0;">
+              <span class="pastel-tag pink" id="guideToneBadge">COOL TONE · 쿨톤</span>
+              <span class="pastel-tag lavender" id="guideMbtiBadge">INFP · 몽환 로맨틱</span>
+            </div>
+
+            <div class="gender-toggle" id="genderToggle">
+              <button type="button" class="gender-btn active" data-gender="female">Female · 여성</button>
+              <button type="button" class="gender-btn" data-gender="male">Male · 남성</button>
+            </div>
+          </div>
+
+          <div class="pill-tabs" id="guideCategoryTabs">
+            <button type="button" class="pill-tab active" data-cat="outfit">Outfit · 코디</button>
+            <button type="button" class="pill-tab" data-cat="makeup">Makeup · 메이크업</button>
+            <button type="button" class="pill-tab" data-cat="hair">Hair · 헤어 컬러</button>
+          </div>
+
+          <div class="tip-banner-box">
+            <span class="heart-icon">*</span>
+            <p id="guideSummaryText"></p>
+          </div>
+
+          <!-- Sample Visual Look Card (Outfit / Makeup / Hair) -->
+          <div class="sample-look-card" id="sampleLookCard"></div>
+
+          <div class="routine-list" id="guideListRows"></div>
+
+          <!-- Category-specific Rich Swatches -->
+          <div class="swatch-section" id="makeupSwatchesBlock" style="display:none;">
+            <label class="mini-label">Makeup & Grooming Shades · Lip, Blush, Brow & Eye (Tap to Copy)</label>
+            <div class="palette-chip-grid" id="makeupColorGrid"></div>
+          </div>
+
+          <div class="swatch-section" id="hairSwatchesBlock" style="display:none;">
+            <label class="mini-label">Hair Dye & Highlight Shades · 헤어 염색 컬러 (Tap to Copy)</label>
+            <div class="palette-chip-grid" id="hairColorGrid"></div>
+          </div>
+
+          <!-- Expanded Undertone Color Plate -->
+          <div class="swatch-section" style="margin-top:12px;">
+            <label class="mini-label">Best Colors for Your Tone (10 Shades · Tap to Copy) · 잘 어울리는 베스트 컬러</label>
+            <div class="palette-chip-grid" id="guideBestColors"></div>
+          </div>
+
+          <div class="swatch-section" style="margin-top:12px;">
+            <label class="mini-label">Colors to Wear (5 Shades · Tap to Copy) · 추천 포인트 컬러</label>
+            <div class="palette-chip-grid" id="guideWearColors"></div>
+          </div>
+
+          <div class="swatch-section" style="margin-top:12px;">
+            <label class="mini-label avoid-label">Colors to Avoid (5 Shades · Tap to Copy) · 피하면 좋은 컬러</label>
+            <div class="palette-chip-grid" id="guideAvoidColors"></div>
+          </div>
+
+          <!-- 4-Season Full Palette (15 Colors Each) -->
+          <div class="swatch-section season-full-box" style="margin-top:14px;">
+            <div class="label-between">
+              <label class="mini-label" style="margin:0;">Seasonal Full Palette (15 Colors Each) · 사계절 풀 팔레트</label>
+            </div>
+            <div class="pill-tabs four-tabs" id="seasonFullTabs">
+              <button type="button" class="pill-tab active" data-season="Winter">Winter</button>
+              <button type="button" class="pill-tab" data-season="Spring">Spring</button>
+              <button type="button" class="pill-tab" data-season="Summer">Summer</button>
+              <button type="button" class="pill-tab" data-season="Autumn">Autumn</button>
+            </div>
+            <p class="soft-hint" id="seasonFullDesc" style="margin-bottom:8px;"></p>
+            <div class="palette-chip-grid season-grid" id="seasonFullGrid"></div>
+          </div>
+        </div>
+
+        <!-- STEP 04 -->
+        <div class="soft-card">
+          <div class="section-head">
+            <span class="step-pill mint">STEP 04</span>
+            <h2>Customize Mood Card · 나만의 카드 꾸미기</h2>
+          </div>
+
+          <div class="field-block">
+            <label class="mini-label">1. Card Theme · 카드 배경 스타일</label>
+            <div class="theme-3-grid" id="themeGrid">
+              <button type="button" class="opt-pill active" data-tpl="pantone">Minimal Pantone</button>
+              <button type="button" class="opt-pill" data-tpl="pastel">Pastel Pink Glow</button>
+              <button type="button" class="opt-pill" data-tpl="aura">Midnight Aura</button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="mini-label">2. Cute Stamp (12 Stamps) · 스티커 선택</label>
+            <div class="stamp-grid" id="stampRow"></div>
+          </div>
+
+          <div class="field-block">
+            <label class="mini-label">3. Font Style · 폰트</label>
+            <div class="font-row" id="fontRow">
+              <button type="button" class="opt-pill active" data-font="sans">Cute Sans</button>
+              <button type="button" class="opt-pill" data-font="serif">Soft Serif</button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="mini-label" for="customNameInput">4. Your Name / Nickname · 이름 입력</label>
+            <input type="text" id="customNameInput" maxlength="22" placeholder="e.g. Millie / @huesoul (이름을 입력하세요)" />
+          </div>
+
+          <div class="field-block">
+            <div class="label-between">
+              <label class="mini-label">5. Mood Quote · 오늘의 문구</label>
+              <button type="button" class="mini-pink-link" id="changeQuoteBtn">Change Quote · 문구 변경</button>
+            </div>
+            <p class="quote-box-preview" id="quoteControlText"></p>
+          </div>
+
+          <div class="field-block">
+            <label class="mini-label">6. Card Hex Codes (Click to Copy) · 카드 컬러 복사</label>
+            <div class="swatch-grid-3" id="swatchCopyRow"></div>
+          </div>
+
+          <button type="button" class="pink-cta-btn full-w" id="downloadBtn">
+            Download Mood Card PNG · 카드 이미지 저장하기
+          </button>
+        </div>
+
+      </section>
+
+      <section class="preview-column">
+        <div class="preview-sticky">
+          <div class="preview-badge-top">LIVE CARD PREVIEW · 실시간 카드 미리보기</div>
+
+          <div id="aestheticCard" class="mood-card tpl-pantone font-sans">
+            <div class="mc-top">
+              <span>HUESOUL STUDIO</span>
+              <span id="cardDate">2026</span>
+            </div>
+
+            <div class="mc-visual">
+              <div class="pantone-blocks">
+                <div class="p-block" id="pb1"></div>
+                <div class="p-block" id="pb2"></div>
+                <div class="p-block" id="pb3"></div>
+              </div>
+              <div class="aura-orb-wrap">
+                <div class="aura-orb orb-1" id="orb1"></div>
+                <div class="aura-orb orb-2" id="orb2"></div>
+                <div class="aura-orb orb-3" id="orb3"></div>
+              </div>
+              <div class="floating-stamp" id="cardStamp">*</div>
+            </div>
+
+            <div class="mc-body">
+              <div class="mc-chips">
+                <span class="mc-chip" id="cardToneBadge">COOL TONE</span>
+                <span class="mc-chip outline" id="cardMbtiBadge">INFP</span>
+              </div>
+
+              <h3 class="mc-name" id="cardUserName">Your Soul Hue</h3>
+              <p class="mc-persona" id="cardPersonaTitle">Dreamy Soul Muse · 몽환적인 감성 뮤즈</p>
+              <p class="mc-quote" id="cardQuote">"Softness is a quiet kind of strength."</p>
+
+              <div class="mc-mini-tags" id="cardStyleSummary">
+                Lavender Knit · Rose Berry Lip · Ash Brown
+              </div>
+
+              <div class="mc-footer">
+                <span id="cardHexStrip">#D8E2F3 · #C7B8EA · #F4D9E6</span>
+                <span>HueSoul™</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toastMsg">Copied!</div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
